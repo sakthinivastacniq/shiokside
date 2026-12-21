@@ -1,0 +1,1 @@
+{"files":["mall-outlets-0.json","mall-outlets-1.json"],"count":847,"source":"https://github.com/curioputterings/singapore-mall-data","license":"https://creativecommons.org/licenses/by/4.0/","snapshot":"2026-05-27","changes":"Filtered food and beverage records, matched mall coordinates; omitted descriptions, unverified halal flags and images. Coordinates identify mall, not shop."}
