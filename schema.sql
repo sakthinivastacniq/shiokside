@@ -79,3 +79,32 @@ CREATE TABLE IF NOT EXISTS loyalty_ledger (
  amount integer NOT NULL, event_key text UNIQUE NOT NULL, created_at timestamptz DEFAULT now(),
  FOREIGN KEY(programme_id,user_id) REFERENCES loyalty_accounts(programme_id,user_id)
 );
+
+-- Account credentials are separate from public profiles.
+CREATE TABLE IF NOT EXISTS account_credentials (
+ user_id uuid PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+ username text UNIQUE NOT NULL CHECK(username ~ '^[a-z0-9_]{3,32}$'),
+ password_hash text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_sessions (
+ token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON account_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS dish_suggestions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), venue_id uuid NOT NULL REFERENCES venues(id),
+ author_id uuid NOT NULL REFERENCES app_users(id), name text NOT NULL,
+ price_sgd numeric(10,2) CHECK(price_sgd>=0), description text,
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reviews_venue_idx ON reviews(venue_id,moderation_status,created_at DESC);
+CREATE INDEX IF NOT EXISTS dishes_venue_idx ON dishes(venue_id);
+CREATE INDEX IF NOT EXISTS venues_parent_idx ON venues(parent_venue_id);
+CREATE INDEX IF NOT EXISTS venue_saves_user_idx ON venue_saves(user_id);
+CREATE INDEX IF NOT EXISTS venue_follows_user_idx ON venue_follows(user_id);
+-- Existing mapped venues are backfilled idempotently, retaining original provenance.
+INSERT INTO venues(name,venue_type,address,latitude,longitude,source_key,source_external_id)
+SELECT name,CASE venue_type WHEN 'Restaurant' THEN 'restaurant' WHEN 'Café' THEN 'cafe' WHEN 'Food court' THEN 'food_court' WHEN 'Bakery' THEN 'bakery' WHEN 'Hawker centre' THEN 'hawker_centre' ELSE 'other' END,address,latitude,longitude,source_key,external_id
+FROM source_data.directory_records
+ON CONFLICT(source_key,source_external_id) DO NOTHING;
