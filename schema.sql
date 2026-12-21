@@ -110,6 +110,6 @@ FROM source_data.directory_records
 ON CONFLICT(source_key,source_external_id) DO NOTHING;
 
 ALTER TABLE source_data.directory_records DROP CONSTRAINT IF EXISTS directory_records_source_key_check;
-ALTER TABLE source_data.directory_records ADD CONSTRAINT directory_records_source_key_check CHECK(source_key IN ('nea','osm','mall'));
+ALTER TABLE source_data.directory_records ADD CONSTRAINT directory_records_source_key_check CHECK(source_key IN ('nea','osm','mall','hawker'));
 ALTER TABLE source_data.directory_records ALTER COLUMN latitude DROP NOT NULL;
 ALTER TABLE source_data.directory_records ALTER COLUMN longitude DROP NOT NULL;
