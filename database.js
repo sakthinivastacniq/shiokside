@@ -13,7 +13,7 @@ async function init(){
 }
 async function counts(){if(!pool||!state.connected)return;const r=await pool.query('SELECT source_key,count(*)::int AS n FROM source_data.directory_records GROUP BY source_key');state.counts=Object.fromEntries(r.rows.map(x=>[x.source_key,x.n]));}
 async function persist(key,rows,importedAt){
- if(!pool||!state.connected||!['nea','osm'].includes(key)||!Array.isArray(rows)||!rows.length)return;
+ if(!pool||!state.connected||!['nea','osm','mall'].includes(key)||!Array.isArray(rows)||!rows.length)return;
  const c=await pool.connect();
  try{
  await c.query('BEGIN');
@@ -29,7 +29,7 @@ async function persist(key,rows,importedAt){
  await c.query('COMMIT');state.lastSync=new Date().toISOString();await counts();console.log('DATABASE persisted '+key+' '+rows.length+' records');
  }catch(e){await c.query('ROLLBACK');console.warn('DATABASE import failed:',e.code||e.name)}finally{c.release()}
 }
-async function restore(){if(!state.connected)return null;const r=await pool.query('SELECT d.source_key,d.attributes,i.imported_at FROM source_data.directory_records d JOIN source_data.import_runs i USING(source_key) WHERE d.last_seen_at=i.imported_at');let out={nea:[],osm:[],sources:{}};for(const x of r.rows){out[x.source_key].push(x.attributes);out.sources[x.source_key]={status:'stale',updatedAt:x.imported_at.toISOString()}}return out}
+async function restore(){if(!state.connected)return null;const r=await pool.query('SELECT d.source_key,d.attributes,i.imported_at FROM source_data.directory_records d JOIN source_data.import_runs i USING(source_key) WHERE d.last_seen_at=i.imported_at');let out={nea:[],osm:[],mall:[],sources:{}};for(const x of r.rows){out[x.source_key].push(x.attributes);out.sources[x.source_key]={status:'stale',updatedAt:x.imported_at.toISOString()}}return out}
 function query(sql,args=[]){if(!pool||!state.connected)throw Object.assign(Error('Database temporarily unavailable'),{status:503});return pool.query(sql,args)}
 async function transaction(fn){if(!pool||!state.connected)throw Object.assign(Error('Database temporarily unavailable'),{status:503});const c=await pool.connect();try{await c.query('BEGIN');const r=await fn(c);await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}
 module.exports={init,status,persist,restore,query,transaction};
