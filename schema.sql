@@ -108,3 +108,8 @@ INSERT INTO venues(name,venue_type,address,latitude,longitude,source_key,source_
 SELECT name,CASE venue_type WHEN 'Restaurant' THEN 'restaurant' WHEN 'Café' THEN 'cafe' WHEN 'Food court' THEN 'food_court' WHEN 'Bakery' THEN 'bakery' WHEN 'Hawker centre' THEN 'hawker_centre' ELSE 'other' END,address,latitude,longitude,source_key,external_id
 FROM source_data.directory_records
 ON CONFLICT(source_key,source_external_id) DO NOTHING;
+
+ALTER TABLE source_data.directory_records DROP CONSTRAINT IF EXISTS directory_records_source_key_check;
+ALTER TABLE source_data.directory_records ADD CONSTRAINT directory_records_source_key_check CHECK(source_key IN ('nea','osm','mall'));
+ALTER TABLE source_data.directory_records ALTER COLUMN latitude DROP NOT NULL;
+ALTER TABLE source_data.directory_records ALTER COLUMN longitude DROP NOT NULL;
